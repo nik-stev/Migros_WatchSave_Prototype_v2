@@ -12,14 +12,13 @@
   const money = (c) => `CHF ${(c / 100).toFixed(2)}`;
   const cents = (n) => Math.round(n * 100);
   const config = {
-    short: { file: "short.mp4", seconds: 30, rate: 0.005, cap: 500 },
-    long: { file: "long.mp4", seconds: 60, rate: 0.01, cap: 1000 },
+    short: { file: "short.mp4", seconds: 15, rate: 0.005, cap: 500 },
+    long: { file: "long.mp4", seconds: 30, rate: 0.01, cap: 1000 },
   };
   let page = "shopping",
     selectedLength = null,
     rewardChoice = "skip";
   let unlocked = false,
-    coupon = null,
     scanner = null,
     scanning = false,
     lastScan = 0;
@@ -31,163 +30,91 @@
   const presenter =
     new URLSearchParams(location.search).get("presenter") === "1";
 
-  // Coupon-only page for phones, when the QR is scanned on a hosted deployment.
-  const params = new URLSearchParams(location.search);
-  if (params.has("coupon")) {
-    const amount = Number(params.get("amount"));
-    const code = params.get("coupon") || "";
-    if (
-      /^WS-DEMO-[A-Z0-9]{6,18}$/.test(code) &&
-      Number.isFinite(amount) &&
-      amount >= 0 &&
-      amount <= 20
-    ) {
-      $("appShell").classList.add("hidden");
-      $("phoneCoupon").classList.remove("hidden");
-      $("phoneCouponAmount").textContent = `CHF ${amount.toFixed(2)}`;
-      $("phoneCouponCode").textContent = code;
-      $("phoneCouponQr").innerHTML = qrSVG(
-        `WATCHSAVE DEMO | ${code} | CHF ${amount.toFixed(
-          2
-        )} | NOT VALID IN STORES`
-      );
+  // This prototype simulates Cumulus-linked savings in this browser only.
+  // No real Cumulus API, customer profile or payment is accessed.
+  const balanceStorageKey = "watchsave-demo-cumulus-v1";
+  let demoAccount = "DEMO-001";
+  let redeemedCents = 0;
+  let paymentCompleted = false;
+  let demoAccounts = {};
 
-      $("phoneDownloadCoupon").addEventListener("click", downloadPhoneCoupon);
-
-      return;
-    }
+  try {
+    const saved = JSON.parse(localStorage.getItem(balanceStorageKey) || "{}");
+    if (saved && typeof saved === "object" && !Array.isArray(saved))
+      demoAccounts = saved;
+  } catch (_) {
+    /* If storage is blocked, this remains a session-only simulation. */
   }
 
-  function qrSVG(content, size = 190) {
-    const qr = new window.WatchSaveQR(-1, 1);
-    qr.addData(content);
-    qr.make();
-    const data = qr.modules,
-      count = data.length,
-      quiet = 4,
-      unit = 1,
-      total = count + quiet * 2;
-    let bits = "";
-    for (let y = 0; y < count; y++)
-      for (let x = 0; x < count; x++) {
-        if (data[y][x])
-          bits += `<rect x="${x + quiet}" y="${
-            y + quiet
-          }" width="${unit}" height="${unit}"/>`;
-      }
-    return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code for demo voucher" viewBox="0 0 ${total} ${total}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#fff"/><g fill="#172e41">${bits}</g></svg>`;
-  }
-
-  async function downloadPhoneCoupon() {
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("coupon");
-    const amount = Number(params.get("amount"));
-
-    if (
-      !/^WS-DEMO-[A-Z0-9]{6,18}$/.test(code || "") ||
-      !Number.isFinite(amount) ||
-      amount < 0 ||
-      amount > 20
-    )
-      return;
-
-    if (!window.jspdf) {
-      alert(
-        "PDF generator unavailable. Please check your internet connection."
-      );
-      return;
-    }
-
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({
-      orientation: "portrait",
-      unit: "mm",
-      format: "a4",
-    });
-
-    // Coupon background and border
-    pdf.setFillColor(255, 250, 245);
-    pdf.roundedRect(35, 35, 140, 225, 5, 5, "F");
-
-    pdf.setDrawColor(243, 111, 33);
-    pdf.setLineWidth(0.6);
-    pdf.roundedRect(40, 40, 130, 215, 4, 4, "S");
-
-    // Header
-    pdf.setTextColor(23, 51, 77);
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(23);
-    pdf.text("WATCH & SAVE", 105, 65, { align: "center" });
-
-    pdf.setFontSize(11);
-    pdf.setFont("helvetica", "normal");
-    pdf.setTextColor(110, 128, 144);
-    pdf.text("FUTURE DEMO COUPON", 105, 78, {
-      align: "center",
-    });
-
-    // Discount value
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(38);
-    pdf.setTextColor(216, 86, 16);
-    pdf.text(`CHF ${amount.toFixed(2)}`, 105, 107, {
-      align: "center",
-    });
-
-    // Generate a sharp QR code with the coupon URL
-    const qr = qrSVG(window.location.href, 600);
-
-    const blob = new Blob([qr], {
-      type: "image/svg+xml;charset=utf-8",
-    });
-
-    const url = URL.createObjectURL(blob);
-
+  function saveDemoAccounts() {
     try {
-      const image = new Image();
-
-      await new Promise((resolve, reject) => {
-        image.onload = resolve;
-        image.onerror = reject;
-        image.src = url;
-      });
-
-      const canvas = document.createElement("canvas");
-      canvas.width = 900;
-      canvas.height = 900;
-
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, 900, 900);
-      ctx.drawImage(image, 0, 0, 900, 900);
-
-      const qrImage = canvas.toDataURL("image/png");
-
-      // Large QR code, centred on the coupon
-      pdf.addImage(qrImage, "PNG", 65, 120, 80, 80);
-    } catch (error) {
-      alert("Could not generate the QR code.");
-      return;
-    } finally {
-      URL.revokeObjectURL(url);
+      localStorage.setItem(balanceStorageKey, JSON.stringify(demoAccounts));
+    } catch (_) {
+      toast("Browser storage unavailable: balances will not persist.");
     }
+  }
 
-    // Coupon number
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(14);
-    pdf.setTextColor(23, 51, 77);
-    pdf.text(code, 105, 215, { align: "center" });
+  function demoCredits() {
+    const credits = Array.isArray(demoAccounts[demoAccount])
+      ? demoAccounts[demoAccount]
+      : [];
+    const now = Date.now();
+    const valid = credits.filter(
+      (c) =>
+        Number.isInteger(c.cents) &&
+        c.cents > 0 &&
+        typeof c.expires === "string" &&
+        new Date(c.expires).getTime() > now
+    );
+    if (valid.length !== credits.length) {
+      demoAccounts[demoAccount] = valid;
+      saveDemoAccounts();
+    }
+    return valid;
+  }
 
-    // Demo notice
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(9);
-    pdf.setTextColor(140, 150, 160);
-    pdf.text("ACADEMIC DEMO - NOT REDEEMABLE", 105, 235, {
-      align: "center",
+  function balanceCents() {
+    return demoCredits().reduce((sum, c) => sum + c.cents, 0);
+  }
+  function expiryText() {
+    const credits = demoCredits();
+    if (!credits.length)
+      return "Each reward expires one year after it is earned.";
+    const next = credits
+      .map((c) => new Date(c.expires))
+      .sort((a, b) => a - b)[0];
+    return `Next expiry: ${next.toLocaleDateString("en-GB")}`;
+  }
+
+  function refreshBalance() {
+    $("cumulusBalance").textContent = money(balanceCents());
+    $("cumulusExpiry").textContent = expiryText();
+  }
+
+  function creditAccount(amount) {
+    if (amount <= 0) return;
+    const expires = new Date();
+    expires.setFullYear(expires.getFullYear() + 1);
+    (demoAccounts[demoAccount] ||= []).push({
+      cents: amount,
+      expires: expires.toISOString(),
     });
+    saveDemoAccounts();
+  }
 
-    // Download actual PDF
-    pdf.save(`watch-save-${code}.pdf`);
+  function spendAccount(amount) {
+    let left = amount;
+    const credits = demoCredits().sort(
+      (a, b) => new Date(a.expires) - new Date(b.expires)
+    );
+    for (const credit of credits) {
+      const taken = Math.min(credit.cents, left);
+      credit.cents -= taken;
+      left -= taken;
+      if (left === 0) break;
+    }
+    demoAccounts[demoAccount] = credits.filter((c) => c.cents > 0);
+    saveDemoAccounts();
   }
 
   function toast(message) {
@@ -214,13 +141,11 @@
     return selectedLength ? savingsFor(selectedLength) : 0;
   }
   function currentTotalCents() {
-    return Math.max(
+    const afterAd = Math.max(
       0,
       subtotalCents() - (rewardChoice === "now" ? rewardCents() : 0)
     );
-  }
-  function hasCoupon() {
-    return rewardChoice === "coupon" && unlocked && coupon !== null;
+    return Math.max(0, afterAd - redeemedCents);
   }
 
   function go(next) {
@@ -397,7 +322,7 @@
   $("openCamera").addEventListener("click", async () => {
     if (scanning) return;
     $("cameraPanel").classList.remove("hidden");
-    $("cameraStatus").textContent = "Preparing the rear camera…";
+    $("cameraStatus").textContent = "Preparing the camera…";
     if (!window.isSecureContext) {
       $("cameraStatus").textContent =
         "On iPad, open the site over HTTPS for camera access. You can still select or enter products.";
@@ -589,109 +514,106 @@
     rewardChoice = "skip";
     unlocked = false;
     selectedLength = null;
-    coupon = null;
+    redeemedCents = 0;
     go("summary");
   }
 
-  function generateCoupon() {
-    const bytes = new Uint8Array(6);
-    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
-    else for (let i = 0; i < 6; i++) bytes[i] = Math.floor(Math.random() * 256);
-    const serial = Array.from(bytes, (b) =>
-      (b % 36).toString(36).toUpperCase()
-    ).join("");
-    return { code: `WS-DEMO-${serial}`, amountCents: rewardCents() * 2 };
-  }
   function chooseReward(choice) {
     if (!unlocked || page !== "reward") return;
     rewardChoice = choice;
-    coupon = choice === "coupon" ? generateCoupon() : null;
+    redeemedCents = 0;
     go("summary");
   }
+
   function renderSummary() {
+    const balance = balanceCents();
+    const beforeCredits = Math.max(
+      0,
+      subtotalCents() - (rewardChoice === "now" ? rewardCents() : 0)
+    );
+    redeemedCents = Math.min(redeemedCents, balance, beforeCredits);
     $("summarySubtotal").textContent = money(subtotalCents());
     $("summaryTotal").textContent = money(currentTotalCents());
     $("payAmount").textContent = money(currentTotalCents());
     $("summaryLines").innerHTML = Array.from(basket, ([id, qty]) => {
-      const p = productById.get(id);
+      const product = productById.get(id);
       return `<div class="summary-line"><span>${
-        p.name
+        product.name
       } <span class="qty-label">× ${qty}</span></span><strong>${money(
-        cents(p.price) * qty
+        cents(product.price) * qty
       )}</strong></div>`;
     }).join("");
-    const savingsRow = $("summarySavingsRow");
-    savingsRow.classList.toggle("hidden", rewardChoice !== "now");
+    $("summarySavingsRow").classList.toggle("hidden", rewardChoice !== "now");
     $("summarySavings").textContent = `− ${money(rewardCents())}`;
+    $("summaryCreditRow").classList.toggle("hidden", redeemedCents === 0);
+    $("summaryCreditAmount").textContent = `− ${money(redeemedCents)}`;
+    $("redeemBalance").disabled = balance === 0 || beforeCredits === 0;
+    $("redeemBalance").textContent =
+      redeemedCents > 0 ? "Remove saved credit" : "Use saved balance";
+    $("summaryCumulusBalance").textContent = money(balance);
+    $("summaryCumulusId").textContent = demoAccount;
+    $("summaryCumulusExpiry").textContent = expiryText();
+
     const message = $("summaryChoice");
     if (rewardChoice === "now") {
       $("summaryIntro").textContent =
-        "Your Watch & Save saving has been applied. Review your basket.";
-      message.innerHTML = `<div class="choice-feedback"><strong>✓ Discount applied to this purchase</strong>You saved ${money(
+        "Your Watch & Save discount is applied to today's purchase.";
+      message.innerHTML = `<div class="choice-feedback"><strong>✓ Instant discount</strong>You saved ${money(
         rewardCents()
-      )} by watching the sponsored video.</div>`;
-    } else if (hasCoupon()) {
+      )} today.</div>`;
+    } else if (rewardChoice === "save") {
       $("summaryIntro").textContent =
-        "Your double-value coupon is ready. Today you pay the regular basket price.";
-      message.innerHTML = `<div class="choice-feedback coupon-feedback"><strong>🎟️ Future coupon: ${money(
-        coupon.amountCents
-      )}</strong>Your coupon is for a later demo purchase. It does not reduce today's total.<br><button class="button button-primary" id="getCoupon" type="button">Get coupon · QR / Print →</button></div>`;
-      $("getCoupon").addEventListener("click", openCoupon);
+        "Your double reward will be added to your demo Cumulus balance after payment.";
+      message.innerHTML = `<div class="choice-feedback coupon-feedback"><strong>✓ ${money(
+        rewardCents() * 2
+      )} to demo Cumulus</strong>Earned after payment · valid for one year · spend on any later demo purchase.</div>`;
     } else {
       $("summaryIntro").textContent =
-        "You skipped the commercial. Checkout stays exactly as normal.";
+        "You skipped the ad. You can still use previously saved demo Cumulus credit.";
       message.innerHTML = "";
     }
   }
+
   function renderPaid() {
     $("paidTotal").textContent = money(currentTotalCents());
-    $("paidDescription").textContent = hasCoupon()
-      ? "Your simulated purchase is complete. Your demo future coupon remains available."
-      : "Your fictional payment has been completed.";
-    $("paidCouponButton").classList.toggle("hidden", !hasCoupon());
+    $("paidDescription").textContent =
+      rewardChoice === "save"
+        ? `${money(
+            rewardCents() * 2
+          )} added to ${demoAccount}'s demo Cumulus balance. Valid for one year.`
+        : redeemedCents > 0
+        ? `You used ${money(
+            redeemedCents
+          )} from ${demoAccount}'s saved balance.`
+        : "Your fictional payment has been completed.";
+    $("paidBalance").textContent = `Remaining demo Cumulus balance: ${money(
+      balanceCents()
+    )}`;
   }
-  function couponPayload() {
-    if (location.protocol === "https:" && location.hostname !== "localhost") {
-      const link = new URL(location.href);
-      link.search = `?coupon=${encodeURIComponent(coupon.code)}&amount=${(
-        coupon.amountCents / 100
-      ).toFixed(2)}`;
-      link.hash = "";
-      return link.href;
-    }
-    return `WATCH & SAVE DEMO VOUCHER | ${coupon.code} | ${money(
-      coupon.amountCents
-    )} | NOT REDEEMABLE AT MIGROS`;
+
+  function completePayment() {
+    if (paymentCompleted) return;
+    paymentCompleted = true;
+    spendAccount(redeemedCents);
+    if (rewardChoice === "save" && unlocked) creditAccount(rewardCents() * 2);
+    go("paid");
+    refreshBalance();
   }
-  function openCoupon() {
-    if (!hasCoupon()) return;
-    $("couponDisplayValue").textContent = money(coupon.amountCents);
-    $("couponDisplayCode").textContent = coupon.code;
-    $("couponQr").innerHTML = qrSVG(couponPayload());
-    $("couponHelp").textContent =
-      location.protocol === "https:" && location.hostname !== "localhost"
-        ? "Scan with a smartphone to open a digital copy of this demo coupon."
-        : "Scan with a phone to read the demo coupon details. To open a digital coupon page, host this site on HTTPS (e.g. GitHub Pages).";
-    $("couponModal").classList.remove("hidden");
-    document.body.style.overflow = "hidden";
-  }
-  function closeCoupon() {
-    $("couponModal").classList.add("hidden");
-    document.body.style.overflow = "";
-  }
+
   function reset() {
-    closeCoupon();
     stopPlayback();
     stopScanner();
     basket.clear();
     selectedLength = null;
     rewardChoice = "skip";
     unlocked = false;
-    coupon = null;
+    redeemedCents = 0;
+    paymentCompleted = false;
     soundEnabled = true;
     renderBasket();
+    refreshBalance();
     go("shopping");
-    toast("New checkout ready.");
+    toast("New checkout ready. Demo Cumulus balance retained.");
   }
 
   // Navigation and interactions.
@@ -726,22 +648,36 @@
   });
   $("skipVideo").addEventListener("click", skipOffer);
   $("rewardNow").addEventListener("click", () => chooseReward("now"));
-  $("rewardCoupon").addEventListener("click", () => chooseReward("coupon"));
-  $("payButton").addEventListener("click", () => go("paid"));
+  $("rewardCoupon").addEventListener("click", () => chooseReward("save"));
+  $("payButton").addEventListener("click", completePayment);
+  $("redeemBalance").addEventListener("click", () => {
+    redeemedCents =
+      redeemedCents > 0
+        ? 0
+        : Math.min(
+            balanceCents(),
+            Math.max(
+              0,
+              subtotalCents() - (rewardChoice === "now" ? rewardCents() : 0)
+            )
+          );
+    renderSummary();
+  });
+  $("demoAccount").addEventListener("change", (event) => {
+    const next = String(event.target.value).trim().toUpperCase();
+    // Only fictional IDs; avoid entering real personal Cumulus card numbers.
+    if (!/^DEMO-[A-Z0-9-]{1,20}$/.test(next)) {
+      event.target.value = demoAccount;
+      toast("Use a fictional ID such as DEMO-001 (not a real card number).");
+      return;
+    }
+    demoAccount = next;
+    refreshBalance();
+  });
   $("summaryReset").addEventListener("click", reset);
   $("paidReset").addEventListener("click", reset);
-  $("paidCouponButton").addEventListener("click", openCoupon);
-  $("couponBackdrop").addEventListener("click", closeCoupon);
-  $("closeCoupon").addEventListener("click", closeCoupon);
-  $("printCoupon").addEventListener("click", () => window.print());
-  document.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      !$("couponModal").classList.contains("hidden")
-    )
-      closeCoupon();
-  });
   drawCatalog();
   renderBasket();
+  refreshBalance();
   go("shopping");
 })();

@@ -1,0 +1,105 @@
+/* Watch & Save · demo Cumulus savings. Loaded AFTER the existing styles.css.
+   No changes to the existing responsive page layout. */
+.cumulus-account-panel {
+  flex: 0 0 auto;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line, #e3e8ec);
+  background: #fffaf6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 9px;
+  align-items: center;
+}
+.cumulus-account-panel label {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-weight: 800;
+  color: #5d7285;
+}
+.cumulus-account-panel input {
+  min-width: 0;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #d8e0e7;
+  border-radius: 9px;
+  font-size: 13px;
+  background: #fff;
+  color: #17334d;
+  font-weight: 700;
+}
+.cumulus-account-total {
+  font-size: 11px;
+  white-space: nowrap;
+  color: #5d7285;
+}
+.cumulus-account-total strong {
+  color: #d85610;
+  font-size: 15px;
+}
+.cumulus-account-panel small {
+  grid-column: 1 / -1;
+  font-size: 10px;
+  color: #778997;
+}
+.cumulus-summary-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  background: #fffaf6;
+  border: 1px solid #f6d6bf;
+  border-radius: 11px;
+  padding: 11px 13px;
+  margin: 10px 0;
+  color: #5d7285;
+  font-size: 12px;
+}
+.cumulus-summary-panel > div:first-child {
+  grid-column: 1 / -1;
+  color: #17334d;
+}
+.cumulus-summary-panel small {
+  font-size: 10px;
+  grid-column: 1;
+}
+.cumulus-summary-panel .button {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 11px;
+}
+@media (pointer: coarse) and (min-width: 700px) and (max-width: 1250px) {
+  .cumulus-account-panel {
+    padding: 7px 12px;
+    gap: 3px 7px;
+  }
+  .cumulus-account-panel label {
+    font-size: 10px;
+  }
+  .cumulus-account-panel input {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .cumulus-account-panel small {
+    font-size: 9px;
+  }
+  .cumulus-summary-panel {
+    padding: 7px 10px;
+    margin: 5px 0;
+    font-size: 11px;
+  }
+  .cumulus-summary-panel .button {
+    min-height: 34px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 680px) {
+  .cumulus-summary-panel {
+    grid-template-columns: 1fr;
+  }
+  .cumulus-summary-panel .button {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}

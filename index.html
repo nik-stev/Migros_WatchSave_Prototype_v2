@@ -10,11 +10,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Migros Watch & Save — Subito Demo</title>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="cumulus.css" />
     <script src="catalog.js" defer></script>
     <script src="barcodes.js" defer></script>
-    <script src="vendor/qr-code.js" defer></script>
-    <script src="vendor/jspdf.umd.min.js" defer></script>
-    <script src="app.js" defer></script>
+    <script src="app.js?v=cumulus1" defer></script>
   </head>
   <body>
     <div class="app-shell" id="appShell">
@@ -136,6 +135,23 @@
                 </div>
                 <div class="basket-count" id="basketCount">0</div>
               </div>
+              <div class="cumulus-account-panel">
+                <label for="demoAccount">Demo Cumulus account</label>
+                <input
+                  id="demoAccount"
+                  type="text"
+                  value="DEMO-001"
+                  maxlength="25"
+                  autocomplete="off"
+                  aria-label="Fictional demo Cumulus account ID"
+                />
+                <div class="cumulus-account-total">
+                  Saved: <strong id="cumulusBalance">CHF 0.00</strong>
+                </div>
+                <small id="cumulusExpiry"
+                  >Each reward expires one year after it is earned.</small
+                >
+              </div>
               <div id="basketItems" class="basket-items">
                 <div class="empty-cart">
                   <div class="empty-icon">🛍️</div>
@@ -189,8 +205,8 @@
                 You decide how much time to spend — and you can always skip.
               </p>
               <div class="choice-points">
-                <span>✓ Choose 30 or 60 seconds</span
-                ><span>✓ Save now or get a double-value coupon</span
+                <span>✓ Choose 15 or 30 seconds</span
+                ><span>✓ Save now or bank double in demo Cumulus</span
                 ><span>✓ No ad? No problem.</span>
               </div>
               <div class="stage-actions">
@@ -241,17 +257,17 @@
                 <span class="duration-symbol">▶</span
                 ><span class="duration-pill">SHORT VIDEO</span>
               </div>
-              <div class="duration-big">30 <small>sec</small></div>
+              <div class="duration-big">15 <small>sec</small></div>
               <h2>Quick break</h2>
               <div class="duration-rate">0.5% <span>discount</span></div>
               <p>Or a max of 5.00 CHF.</p>
               <div class="duration-economics">
                 <span>Save today</span
                 ><strong id="previewShortNow">CHF 0.00</strong
-                ><span>Or future coupon</span
+                ><span>Or Cumulus savings</span
                 ><strong id="previewShortFuture">CHF 0.00</strong>
               </div>
-              <div class="pick-cta">Watch 30-sec video <span>→</span></div>
+              <div class="pick-cta">Watch 15-sec video <span>→</span></div>
             </button>
             <button
               type="button"
@@ -262,17 +278,17 @@
                 <span class="duration-symbol">▶</span
                 ><span class="duration-pill orange-pill">DOUBLE THE RATE</span>
               </div>
-              <div class="duration-big">60 <small>sec</small></div>
+              <div class="duration-big">30 <small>sec</small></div>
               <h2>More time, more savings</h2>
               <div class="duration-rate">1% <span>discount</span></div>
               <p>Or a max of 10.00 CHF.</p>
               <div class="duration-economics">
                 <span>Save today</span
                 ><strong id="previewLongNow">CHF 0.00</strong
-                ><span>Or future coupon</span
+                ><span>Or Cumulus savings</span
                 ><strong id="previewLongFuture">CHF 0.00</strong>
               </div>
-              <div class="pick-cta">Watch 60-sec video <span>→</span></div>
+              <div class="pick-cta">Watch 30-sec video <span>→</span></div>
             </button>
           </div>
           <div class="below-actions">
@@ -337,7 +353,7 @@
                   <span id="videoProgressBar"></span>
                 </div>
                 <div class="playback-meta">
-                  <span id="videoProgressText">00:00 / 00:30</span
+                  <span id="videoProgressText">00:00 / 00:15</span
                   ><span id="videoRewardText">Reward: CHF 0.00</span>
                 </div>
               </div>
@@ -391,8 +407,8 @@
               <span class="eyebrow orange">AD COMPLETED · REWARD UNLOCKED</span>
               <h1 id="rewardTitle">Nice! How would you like to save?</h1>
               <p>
-                Choose one reward option. Your discount or coupon will appear on
-                the checkout summary.
+                Choose one reward option. Your instant discount or Cumulus
+                credit will appear on the checkout summary.
               </p>
             </div>
           </div>
@@ -413,24 +429,23 @@
               type="button"
             >
               <span class="reward-ribbon">2× THE VALUE</span
-              ><span class="reward-icon">🎟️</span
-              ><span class="reward-kicker">SAVE ON A FUTURE VISIT</span
+              ><span class="reward-icon">💳</span
+              ><span class="reward-kicker">BANK FOR A FUTURE PURCHASE</span
               ><strong class="reward-amount" id="rewardCouponAmount"
                 >CHF 0.00</strong
               >
-              <h2>Get a double-value coupon</h2>
+              <h2>Save double to Cumulus</h2>
               <p>
-                Keep a digital or printed demo voucher for your next Migros
-                visit.
+                Build a demo Cumulus balance for up to one year. Use it whenever
+                you want on a later purchase.
               </p>
-              <span class="reward-cta"
-                >Choose future coupon <span>→</span></span
-              >
+              <span class="reward-cta">Save to Cumulus <span>→</span></span>
             </button>
           </div>
           <div class="below-actions">
             <span class="small-note"
-              >Illustrative voucher · not redeemable at real Migros shops</span
+              >Simulated Cumulus savings only · no connection to real
+              accounts</span
             >
           </div>
         </section>
@@ -464,6 +479,30 @@
                 <span>Watch &amp; Save discount</span
                 ><strong id="summarySavings">− CHF 0.00</strong>
               </div>
+              <div class="receipt-row savings-row hidden" id="summaryCreditRow">
+                <span>Demo Cumulus balance used</span>
+                <strong id="summaryCreditAmount">− CHF 0.00</strong>
+              </div>
+              <div class="cumulus-summary-panel">
+                <div>
+                  <strong
+                    >Demo Cumulus ·
+                    <span id="summaryCumulusId">DEMO-001</span></strong
+                  >
+                </div>
+                <div>
+                  Available balance:
+                  <strong id="summaryCumulusBalance">CHF 0.00</strong>
+                </div>
+                <small id="summaryCumulusExpiry"></small>
+                <button
+                  class="button button-secondary"
+                  id="redeemBalance"
+                  type="button"
+                >
+                  Use saved balance
+                </button>
+              </div>
               <div class="receipt-row grand-total">
                 <span>TOTAL TO PAY</span
                 ><strong id="summaryTotal">CHF 0.00</strong>
@@ -485,8 +524,8 @@
                 <h2>A real checkout feel.<br />A demo payment.</h2>
                 <p>
                   This student prototype simulates Subito, advertisements and
-                  rewards. No actual payment, Cumulus credit or Migros voucher
-                  is created.
+                  rewards. No actual payment or real Cumulus credit is created.
+                  Balances are stored only in this demo browser.
                 </p>
               </div>
               <div class="card info-card soft">
@@ -511,13 +550,10 @@
               Your fictional payment has been completed.
             </p>
             <div class="paid-total" id="paidTotal">CHF 0.00</div>
+            <p id="paidBalance" class="small-note">
+              Demo Cumulus balance: CHF 0.00
+            </p>
             <button
-              type="button"
-              class="button button-secondary big hidden"
-              id="paidCouponButton"
-            >
-              🎟️ View your coupon</button
-            ><button
               type="button"
               class="button button-primary big"
               id="paidReset"
@@ -540,82 +576,6 @@
       </footer>
     </div>
 
-    <!-- COUPON MODAL ON KIOSK -->
-    <div
-      id="couponModal"
-      class="modal hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="couponModalTitle"
-    >
-      <div class="modal-backdrop" id="couponBackdrop"></div>
-      <div class="coupon-modal-card">
-        <button
-          type="button"
-          id="closeCoupon"
-          class="modal-close"
-          aria-label="Close coupon"
-        >
-          ✕
-        </button>
-        <div class="coupon-print-zone" id="couponPrintArea">
-          <div class="coupon-header">
-            <span class="coupon-mark">M</span>
-            <div>
-              <strong>WATCH &amp; SAVE</strong
-              ><small>FUTURE SAVINGS · DEMO COUPON</small>
-            </div>
-          </div>
-          <div class="coupon-heading">Your next-shop coupon</div>
-          <div class="coupon-value" id="couponDisplayValue">CHF 0.00</div>
-          <p class="coupon-message">
-            Bring this coupon on your next visit.<br />For demonstration
-            purposes only.
-          </p>
-          <div class="qr-holder" id="couponQr"></div>
-          <div class="coupon-code" id="couponDisplayCode">WS-DEMO-000000</div>
-          <div class="coupon-terms">
-            Not issued or accepted by Migros · Not cashable · For course
-            demonstrations only
-          </div>
-        </div>
-        <div class="coupon-controls">
-          <button type="button" class="button button-primary" id="printCoupon">
-            ⎙ Print coupon
-          </button>
-        </div>
-        <p class="coupon-help" id="couponHelp">
-          Scan this QR with a phone. The QR contains a demonstration coupon, not
-          a real redemption code.
-        </p>
-      </div>
-    </div>
-
-    <!-- MOBILE COUPON VIEW (when QR link opened on a hosted version) -->
-    <div class="phone-coupon hidden" id="phoneCoupon">
-      <div class="phone-coupon-content">
-        <div class="phone-brand">
-          <span class="migros-mark">M</span> WATCH &amp; SAVE
-        </div>
-        <p class="eyebrow">DIGITAL DEMO COUPON</p>
-        <h1>Your future saving</h1>
-        <strong class="phone-amount" id="phoneCouponAmount">CHF 0.00</strong>
-        <div class="phone-qr" id="phoneCouponQr"></div>
-        <p class="coupon-code" id="phoneCouponCode">WS-DEMO-000000</p>
-        <button
-          type="button"
-          class="button button-primary"
-          id="phoneDownloadCoupon"
-          style="margin: 18px auto; width: 100%"
-        >
-          ↓ Download coupon
-        </button>
-        <p>
-          Student concept only. This is not a coupon issued by Migros and cannot
-          be redeemed in stores.
-        </p>
-      </div>
-    </div>
     <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
